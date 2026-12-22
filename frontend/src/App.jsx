@@ -1,22 +1,25 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import BottomNav from './components/BottomNav.jsx';
 import { LoadingState } from './components/StateBanner.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
-import LoginPage from './pages/auth/LoginPage.jsx';
-import RegisterPage from './pages/auth/RegisterPage.jsx';
-import GuidePage from './pages/GuidePage.jsx';
-import AdminCommissionPage from './pages/admin/AdminCommissionPage.jsx';
-import AdminOrdersPage from './pages/admin/AdminOrdersPage.jsx';
-import AdminShopsPage from './pages/admin/AdminShopsPage.jsx';
-import AdminUsersPage from './pages/admin/AdminUsersPage.jsx';
-import BagDetailsPage from './pages/customer/BagDetailsPage.jsx';
-import HomePage from './pages/customer/HomePage.jsx';
-import MyOrdersPage from './pages/customer/MyOrdersPage.jsx';
-import ProfilePage from './pages/customer/ProfilePage.jsx';
-import AddBagPage from './pages/vendor/AddBagPage.jsx';
-import EarningsPage from './pages/vendor/EarningsPage.jsx';
-import VendorTodayPage from './pages/vendor/VendorTodayPage.jsx';
-import VerifyCodePage from './pages/vendor/VerifyCodePage.jsx';
+
+// Route-level code splitting for faster initial load on mobile networks
+const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage.jsx'));
+const GuidePage = lazy(() => import('./pages/GuidePage.jsx'));
+const HomePage = lazy(() => import('./pages/customer/HomePage.jsx'));
+const BagDetailsPage = lazy(() => import('./pages/customer/BagDetailsPage.jsx'));
+const MyOrdersPage = lazy(() => import('./pages/customer/MyOrdersPage.jsx'));
+const ProfilePage = lazy(() => import('./pages/customer/ProfilePage.jsx'));
+const VendorTodayPage = lazy(() => import('./pages/vendor/VendorTodayPage.jsx'));
+const AddBagPage = lazy(() => import('./pages/vendor/AddBagPage.jsx'));
+const VerifyCodePage = lazy(() => import('./pages/vendor/VerifyCodePage.jsx'));
+const EarningsPage = lazy(() => import('./pages/vendor/EarningsPage.jsx'));
+const AdminShopsPage = lazy(() => import('./pages/admin/AdminShopsPage.jsx'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage.jsx'));
+const AdminCommissionPage = lazy(() => import('./pages/admin/AdminCommissionPage.jsx'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage.jsx'));
 
 function RequireAuth({ roles, children }) {
   const { user, loading } = useAuth();
@@ -49,100 +52,102 @@ function AppShell() {
   return (
     <div className="app-shell">
       <main className="flex flex-1 flex-col">
-        <Routes>
-          {/* Public + Customer */}
-          <Route path="/" element={<HomePage />} />
-          <Route path="/guide" element={<GuidePage />} />
-          <Route path="/bags/:id" element={<BagDetailsPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route
-            path="/orders"
-            element={
-              <RequireAuth roles={['customer']}>
-                <MyOrdersPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <RequireAuth>
-                <ProfilePage />
-              </RequireAuth>
-            }
-          />
+        <Suspense fallback={<LoadingState message="Loading…" />}>
+          <Routes>
+            {/* Public + Customer */}
+            <Route path="/" element={<HomePage />} />
+            <Route path="/guide" element={<GuidePage />} />
+            <Route path="/bags/:id" element={<BagDetailsPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/orders"
+              element={
+                <RequireAuth roles={['customer']}>
+                  <MyOrdersPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <ProfilePage />
+                </RequireAuth>
+              }
+            />
 
-          {/* Vendor */}
-          <Route
-            path="/vendor"
-            element={
-              <RequireAuth roles={['vendor']}>
-                <VendorTodayPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/vendor/add"
-            element={
-              <RequireAuth roles={['vendor']}>
-                <AddBagPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/vendor/verify"
-            element={
-              <RequireAuth roles={['vendor']}>
-                <VerifyCodePage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/vendor/earnings"
-            element={
-              <RequireAuth roles={['vendor']}>
-                <EarningsPage />
-              </RequireAuth>
-            }
-          />
+            {/* Vendor */}
+            <Route
+              path="/vendor"
+              element={
+                <RequireAuth roles={['vendor']}>
+                  <VendorTodayPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/vendor/add"
+              element={
+                <RequireAuth roles={['vendor']}>
+                  <AddBagPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/vendor/verify"
+              element={
+                <RequireAuth roles={['vendor']}>
+                  <VerifyCodePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/vendor/earnings"
+              element={
+                <RequireAuth roles={['vendor']}>
+                  <EarningsPage />
+                </RequireAuth>
+              }
+            />
 
-          {/* Admin */}
-          <Route
-            path="/admin/shops"
-            element={
-              <RequireAuth roles={['admin']}>
-                <AdminShopsPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/admin/orders"
-            element={
-              <RequireAuth roles={['admin']}>
-                <AdminOrdersPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/admin/commission"
-            element={
-              <RequireAuth roles={['admin']}>
-                <AdminCommissionPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/admin/users"
-            element={
-              <RequireAuth roles={['admin']}>
-                <AdminUsersPage />
-              </RequireAuth>
-            }
-          />
+            {/* Admin */}
+            <Route
+              path="/admin/shops"
+              element={
+                <RequireAuth roles={['admin']}>
+                  <AdminShopsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/orders"
+              element={
+                <RequireAuth roles={['admin']}>
+                  <AdminOrdersPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/commission"
+              element={
+                <RequireAuth roles={['admin']}>
+                  <AdminCommissionPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <RequireAuth roles={['admin']}>
+                  <AdminUsersPage />
+                </RequireAuth>
+              }
+            />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </main>
       <BottomNav role={activeRole} />
     </div>

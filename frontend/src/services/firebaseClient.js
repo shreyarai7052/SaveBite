@@ -125,14 +125,20 @@ async function enrichOrders(orders, sanitizer) {
   const bagMap = new Map();
   const shopMap = new Map();
 
-  for (const bagId of [...new Set(orders.map((o) => o.bag_id))]) {
-    const bSnap = await getDoc(doc(firestore, 'bags', bagId));
-    if (bSnap.exists()) bagMap.set(bagId, mapDoc(bSnap));
+  const bagIds = [...new Set(orders.map((o) => o.bag_id))];
+  const bagSnaps = await Promise.all(
+    bagIds.map((bagId) => getDoc(doc(firestore, 'bags', bagId)))
+  );
+  for (const bSnap of bagSnaps) {
+    if (bSnap.exists()) bagMap.set(bSnap.id, mapDoc(bSnap));
   }
 
-  for (const shopId of [...new Set([...bagMap.values()].map((b) => b.shop_id))]) {
-    const sSnap = await getDoc(doc(firestore, 'shops', shopId));
-    if (sSnap.exists()) shopMap.set(shopId, mapDoc(sSnap));
+  const shopIds = [...new Set([...bagMap.values()].map((b) => b.shop_id))];
+  const shopSnaps = await Promise.all(
+    shopIds.map((shopId) => getDoc(doc(firestore, 'shops', shopId)))
+  );
+  for (const sSnap of shopSnaps) {
+    if (sSnap.exists()) shopMap.set(sSnap.id, mapDoc(sSnap));
   }
 
   return orders
@@ -499,7 +505,8 @@ export async function firebaseRequest(path, { method = 'GET', body } = {}) {
 
   if (rawPath === '/api/orders/me' && method === 'GET') {
     const user = await requireRole('customer');
-    await expireStaleReservations();
+    // Expire overdue reservations in background so orders load instantly
+    expireStaleReservations().catch(() => {});
     const snap = await getDocs(
       query(collection(firestore, 'orders'), where('user_id', '==', user.id))
     );
@@ -509,7 +516,7 @@ export async function firebaseRequest(path, { method = 'GET', body } = {}) {
 
   if (rawPath === '/api/vendor/orders' && method === 'GET') {
     const user = await requireRole('vendor');
-    await expireStaleReservations();
+    expireStaleReservations().catch(() => {});
     const shopsSnap = await getDocs(
       query(collection(firestore, 'shops'), where('owner_id', '==', user.id))
     );
