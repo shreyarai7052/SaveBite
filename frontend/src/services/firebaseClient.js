@@ -155,15 +155,29 @@ async function addNotification(userId, message) {
   });
 }
 
+function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(makeError(message, 504)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function mapFirebaseAuthError(err) {
   const code = err?.code || '';
-  if (code === 'auth/email-already-in-use') return makeError('An account with this email already exists.', 409);
+  if (code === 'auth/email-already-in-use') return makeError('An account with this email already exists. Try logging in instead.', 409);
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
     return makeError('Invalid email or password.', 401);
   }
   if (code === 'auth/weak-password') return makeError('Password must be at least 6 characters.');
   if (code === 'auth/operation-not-allowed') {
     return makeError('Enable Email/Password sign-in in Firebase Console -> Authentication -> Sign-in method.');
+  }
+  if (code === 'permission-denied') {
+    return makeError('Firestore permission denied. Publish the Security Rules in Firebase Console -> Firestore -> Security.', 403);
+  }
+  if (code === 'unavailable') {
+    return makeError('Could not reach Firestore. Check your internet connection and try again.', 503);
   }
   return makeError(err?.message || 'Firebase request failed.');
 }
@@ -176,7 +190,11 @@ export async function fbRegister({ name, phone, email, password, role = 'custome
   }
   const normalizedPhone = normalizePhone(phone);
   try {
-    const cred = await createUserWithEmailAndPassword(firebaseAuth, email.trim().toLowerCase(), password);
+    const cred = await withTimeout(
+      createUserWithEmailAndPassword(firebaseAuth, email.trim().toLowerCase(), password),
+      15000,
+      'Sign up timed out. Check your internet connection.'
+    );
     const userDoc = {
       name: name.trim(),
       phone: normalizedPhone,
@@ -184,7 +202,11 @@ export async function fbRegister({ name, phone, email, password, role = 'custome
       role,
       created_at: new Date().toISOString(),
     };
-    await setDoc(doc(firestore, 'users', cred.user.uid), userDoc);
+    await withTimeout(
+      setDoc(doc(firestore, 'users', cred.user.uid), userDoc),
+      12000,
+      'Account created, but saving profile to Firestore timed out. Check Firestore Security Rules and try logging in.'
+    );
     return { user: { id: cred.user.uid, ...userDoc } };
   } catch (err) {
     throw mapFirebaseAuthError(err);
