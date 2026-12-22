@@ -11,6 +11,10 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
+// Matches the actual Firestore database ID in project savebite-2436f ("default", not "(default)")
+export const FIRESTORE_DATABASE_ID =
+  import.meta.env.VITE_FIREBASE_DATABASE_ID || 'default';
+
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId
 );
@@ -26,12 +30,13 @@ export const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
 let db = null;
 if (firebaseApp) {
   try {
-    // Auto-detect long polling prevents Firestore setDoc/getDoc from hanging on restricted networks
-    db = initializeFirestore(firebaseApp, {
-      experimentalAutoDetectLongPolling: true,
-    });
+    db = initializeFirestore(
+      firebaseApp,
+      { experimentalAutoDetectLongPolling: true },
+      FIRESTORE_DATABASE_ID
+    );
   } catch {
-    db = getFirestore(firebaseApp);
+    db = getFirestore(firebaseApp, FIRESTORE_DATABASE_ID);
   }
 }
 
