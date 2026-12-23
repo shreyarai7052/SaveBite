@@ -39,7 +39,7 @@ export default function BottomNav({ role }) {
   const items = TABS[role] || TABS.customer;
 
   return (
-    <nav className="sticky bottom-0 z-20 mt-auto border-t border-stone-200 bg-white/95 backdrop-blur">
+    <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-stone-200 bg-white/95 backdrop-blur">
       <div className="flex items-stretch justify-around px-1 py-1.5">
         {items.map(({ to, label, icon: Icon, end }) => (
           <NavLink

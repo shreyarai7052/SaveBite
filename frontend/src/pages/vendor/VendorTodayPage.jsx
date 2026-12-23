@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, LocateFixed, LogOut, Plus, Repeat, Store } from 'lucide-react';
+import { ExternalLink, LocateFixed, LogOut, Minus, Plus, Repeat, Store, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import {
@@ -144,6 +144,39 @@ export default function VendorTodayPage() {
       await api.post(`/api/vendor/orders/${orderId}/cancel`);
       setSuccess('Order cancelled and customer refunded.');
       await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function adjustBagQuantity(bag, delta) {
+    const nextQty = Math.max(0, Number(bag.quantity_left || 0) + delta);
+    setBusy(true);
+    setError('');
+    try {
+      await api.patch(`/api/vendor/bags/${bag.id}`, { quantity_left: nextQty });
+      setBags((prev) =>
+        prev.map((item) =>
+          item.id === bag.id ? { ...item, quantity_left: nextQty } : item
+        )
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteBag(bagId) {
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api.delete(`/api/vendor/bags/${bagId}`);
+      setBags((prev) => prev.filter((item) => item.id !== bagId));
+      setSuccess('Bag removed.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -323,9 +356,9 @@ export default function VendorTodayPage() {
               bags.map((b) => (
                 <div
                   key={b.id}
-                  className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm"
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm"
                 >
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-stone-900">
                       {formatINR(b.price)}{' '}
                       <span className="text-xs font-normal text-stone-400 line-through">
@@ -336,9 +369,38 @@ export default function VendorTodayPage() {
                       Pickup {formatWindow(b.pickup_start, b.pickup_end)}
                     </p>
                   </div>
-                  <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-700">
-                    {b.quantity_left} left
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy || Number(b.quantity_left) <= 0}
+                      onClick={() => adjustBagQuantity(b, -1)}
+                      aria-label="Decrease quantity"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-700 disabled:opacity-40"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="min-w-[44px] text-center text-xs font-bold text-brand-700">
+                      {b.quantity_left} left
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => adjustBagQuantity(b, 1)}
+                      aria-label="Increase quantity"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-700 disabled:opacity-40"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => deleteBag(b.id)}
+                      aria-label="Delete bag"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 disabled:opacity-40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}

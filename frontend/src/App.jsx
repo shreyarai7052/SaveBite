@@ -52,7 +52,7 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col pb-20">
         <Suspense fallback={<LoadingState message="Loading…" />}>
           <Routes>
             {/* Public + Customer */}

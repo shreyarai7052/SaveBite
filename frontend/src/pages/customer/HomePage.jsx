@@ -63,21 +63,21 @@ export default function HomePage() {
           <h1 className="text-xl font-extrabold text-stone-900">Nearby Bags</h1>
           <p className="text-xs text-stone-500">Approved shops within 5 km of you</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Link
             to="/guide"
-            className="flex h-10 items-center gap-1 rounded-xl border border-brand-200 bg-brand-50 px-2.5 text-xs font-bold text-brand-700"
+            className="flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-brand-200 bg-brand-50 px-2.5 text-xs font-bold text-brand-700"
           >
-            <BookOpen className="h-4 w-4" />
+            <BookOpen className="h-4 w-4 shrink-0" />
             Guide
           </Link>
           <button
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            className="flex h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 shadow-sm hover:border-brand-500"
+            className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 shadow-sm hover:border-brand-500"
           >
-            <LocateFixed className="h-4 w-4 text-brand-600" />
+            <LocateFixed className="h-4 w-4 shrink-0 text-brand-600" />
             {locating ? 'Finding…' : 'Near me'}
           </button>
         </div>
@@ -111,25 +111,33 @@ export default function HomePage() {
 
       {loading ? (
         <LoadingState message="Finding bags near you…" />
+      ) : view === 'map' ? (
+        <div className="space-y-3 pb-2">
+          <ShopMap
+            center={center}
+            bags={bags}
+            onSelectBag={(bag) => navigate(`/bags/${bag.id}`)}
+          />
+          {bags.length === 0 ? (
+            <EmptyState
+              icon={ShoppingBag}
+              title="No Surprise Bags within 5 km"
+              subtitle="Check back later today when nearby shops post fresh surplus bags."
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {bags.map((bag) => (
+                <BagCard key={bag.id} bag={bag} />
+              ))}
+            </div>
+          )}
+        </div>
       ) : bags.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
           title="No Surprise Bags right now"
           subtitle="Check back later today when nearby shops post fresh surplus bags."
         />
-      ) : view === 'map' ? (
-        <div className="space-y-3">
-          <ShopMap
-            center={center}
-            bags={bags}
-            onSelectBag={(bag) => navigate(`/bags/${bag.id}`)}
-          />
-          <div className="space-y-2.5">
-            {bags.map((bag) => (
-              <BagCard key={bag.id} bag={bag} />
-            ))}
-          </div>
-        </div>
       ) : (
         <div className="space-y-3 pb-2">
           {bags.map((bag) => (
