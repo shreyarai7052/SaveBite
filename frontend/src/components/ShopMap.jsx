@@ -61,21 +61,29 @@ export default function ShopMap({ center, bags, onSelectBag }) {
         fillOpacity: 0.95,
       }).addTo(layer);
 
-      const safeShopName = String(bag.shop.name || 'Shop')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      const popupEl = document.createElement('div');
+      popupEl.style.minWidth = '150px';
 
-      marker.bindPopup(
-        `<div style="min-width:140px">
-          <strong>${safeShopName}</strong><br/>
-          <span>${formatINR(bag.price)} • ${bag.quantity_left} left</span>
-        </div>`
-      );
+      const title = document.createElement('strong');
+      title.textContent = bag.shop.name || 'Shop';
+      popupEl.appendChild(title);
+      popupEl.appendChild(document.createElement('br'));
 
-      marker.on('click', () => {
-        if (onSelectBag) onSelectBag(bag);
-      });
+      const meta = document.createElement('span');
+      meta.textContent = `${formatINR(bag.price)} • ${bag.quantity_left} left`;
+      popupEl.appendChild(meta);
+
+      if (onSelectBag) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'View bag';
+        btn.style.cssText =
+          'display:block;margin-top:8px;width:100%;padding:6px 10px;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;font-size:12px;border:none;cursor:pointer;';
+        btn.addEventListener('click', () => onSelectBag(bag));
+        popupEl.appendChild(btn);
+      }
+
+      marker.bindPopup(popupEl);
     }
   }, [center.lat, center.lng, bags, onSelectBag]);
 

@@ -212,7 +212,7 @@ export default function BagDetailsPage() {
             type="button"
             onClick={handlePay}
             disabled={busy}
-            className="flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-base font-bold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3 text-base font-bold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60"
           >
             <CreditCard className="h-5 w-5" />
             {busy ? 'Confirming payment…' : `Pay ${formatINR(reservedOrder.amount)} (Test Mode)`}
@@ -245,18 +245,24 @@ export default function BagDetailsPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleReserve}
-            disabled={busy || bag.quantity_left === 0}
-            className="flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 text-base font-bold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
-          >
-            {bag.quantity_left === 0
-              ? 'Sold out'
-              : busy
-              ? 'Reserving…'
-              : `Reserve bag • ${formatINR(total)}`}
-          </button>
+          {user && user.role !== 'customer' ? (
+            <p className="rounded-xl bg-stone-100 p-3 text-center text-xs font-semibold text-stone-600">
+              Log in with a Customer account to reserve Surprise Bags.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={handleReserve}
+              disabled={busy || bag.quantity_left === 0}
+              className="flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 text-base font-bold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
+            >
+              {bag.quantity_left === 0
+                ? 'Sold out'
+                : busy
+                ? 'Reserving…'
+                : `Reserve bag • ${formatINR(total)}`}
+            </button>
+          )}
         </div>
       )}
     </div>

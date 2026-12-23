@@ -473,11 +473,27 @@ async function _firebaseDispatch(path, { method = 'GET', body } = {}) {
     if (sSnap.data().status !== 'approved') {
       throw makeError('Your shop must be approved by an admin before listing Surprise Bags.', 403);
     }
+    const price = Number(body.price);
+    const originalValue = Number(body.original_value);
+    const qty = Number(body.quantity_left);
+    if (!price || price <= 0) throw makeError('Price must be greater than 0.');
+    if (!originalValue || originalValue < price) {
+      throw makeError('Original value must be at least the bag price.');
+    }
+    if (!Number.isInteger(qty) || qty < 1) {
+      throw makeError('Quantity must be at least 1 bag.');
+    }
+    if (new Date(body.pickup_end) <= new Date(body.pickup_start)) {
+      throw makeError('Pickup end time must be after pickup start time.');
+    }
+    if (new Date(body.safe_by) < new Date(body.pickup_start)) {
+      throw makeError('Safe-by time must be on or after pickup start time.');
+    }
     const payload = {
       shop_id: body.shop_id,
-      price: Number(body.price),
-      original_value: Number(body.original_value),
-      quantity_left: Number(body.quantity_left),
+      price,
+      original_value: originalValue,
+      quantity_left: qty,
       pickup_start: body.pickup_start,
       pickup_end: body.pickup_end,
       safe_by: body.safe_by,

@@ -42,18 +42,38 @@ export default function AddBagPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!shop) return;
-    setBusy(true);
     setError('');
     setSuccess('');
+
+    const price = Number(form.price);
+    const original = Number(form.original_value);
+    const start = new Date(form.pickup_start);
+    const end = new Date(form.pickup_end);
+    const safeBy = new Date(form.safe_by);
+
+    if (original < price) {
+      setError('Original value must be at least the bag price.');
+      return;
+    }
+    if (end <= start) {
+      setError('Pickup end time must be after pickup start time.');
+      return;
+    }
+    if (safeBy < start) {
+      setError('Safe-by time must be on or after pickup start time.');
+      return;
+    }
+
+    setBusy(true);
     try {
       await api.post('/api/vendor/bags', {
         shop_id: shop.id,
-        price: Number(form.price),
-        original_value: Number(form.original_value),
+        price,
+        original_value: original,
         quantity_left: Number(form.quantity_left),
-        pickup_start: new Date(form.pickup_start).toISOString(),
-        pickup_end: new Date(form.pickup_end).toISOString(),
-        safe_by: new Date(form.safe_by).toISOString(),
+        pickup_start: start.toISOString(),
+        pickup_end: end.toISOString(),
+        safe_by: safeBy.toISOString(),
         allergen_note: form.allergen_note,
       });
       setSuccess('Surprise Bag is live!');
