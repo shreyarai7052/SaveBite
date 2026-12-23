@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Plus, Repeat, Store } from 'lucide-react';
+import { ExternalLink, LocateFixed, LogOut, Plus, Repeat, Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import {
@@ -9,7 +9,12 @@ import {
 } from '../../components/StateBanner.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { formatINR, formatWindow } from '../../utils/format.js';
+import {
+  extractCoordsFromMapsUrl,
+  formatINR,
+  formatWindow,
+  getShopMapsUrl,
+} from '../../utils/format.js';
 
 export default function VendorTodayPage() {
   const { logout } = useAuth();
@@ -22,11 +27,56 @@ export default function VendorTodayPage() {
   const [shopForm, setShopForm] = useState({
     name: '',
     address: '',
+    location_url: '',
     latitude: '12.9716',
     longitude: '77.6412',
     fssai_number: '',
   });
+  const [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  function handleLocationUrlChange(value) {
+    const parsed = extractCoordsFromMapsUrl(value);
+    setShopForm((prev) => ({
+      ...prev,
+      location_url: value,
+      ...(parsed
+        ? {
+            latitude: String(parsed.lat),
+            longitude: String(parsed.lng),
+          }
+        : {}),
+    }));
+  }
+
+  function fillCurrentLocation() {
+    if (!navigator.geolocation) {
+      setError('Location is not supported on this device.');
+      return;
+    }
+    setLocating(true);
+    setError('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setShopForm((prev) => ({
+          ...prev,
+          latitude: String(lat),
+          longitude: String(lng),
+          location_url:
+            prev.location_url ||
+            `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
+        }));
+        setLocating(false);
+      },
+      () => {
+        setError('Could not read GPS location. Paste a Google Maps link or enter lat/lng.');
+        setLocating(false);
+      },
+      { timeout: 6000 }
+    );
+  }
 
   async function load() {
     setLoading(true);
@@ -152,6 +202,30 @@ export default function VendorTodayPage() {
             onChange={(e) => setShopForm((p) => ({ ...p, address: e.target.value }))}
             className="h-12 w-full rounded-xl border border-stone-300 px-3 text-sm"
           />
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-stone-700">
+              Google Maps Shop Location Link
+            </label>
+            <input
+              type="url"
+              placeholder="https://maps.google.com/..."
+              value={shopForm.location_url}
+              onChange={(e) => handleLocationUrlChange(e.target.value)}
+              className="h-12 w-full rounded-xl border border-stone-300 px-3 text-sm"
+            />
+            <p className="mt-1 text-[11px] text-stone-500">
+              Customers will tap this link to reach your shop. Latitude/longitude auto-fills when present.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fillCurrentLocation}
+            disabled={locating}
+            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 text-xs font-bold text-brand-700"
+          >
+            <LocateFixed className="h-4 w-4" />
+            {locating ? 'Getting shop GPS…' : 'Use my current shop location'}
+          </button>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
@@ -198,9 +272,20 @@ export default function VendorTodayPage() {
       ) : (
         <>
           <div className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-            <div>
+            <div className="min-w-0 flex-1 pr-2">
               <p className="text-sm font-bold text-stone-900">{primaryShop.name}</p>
               <p className="text-xs text-stone-500">FSSAI: {primaryShop.fssai_number}</p>
+              {getShopMapsUrl(primaryShop) && (
+                <a
+                  href={getShopMapsUrl(primaryShop)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  View shop on Maps
+                </a>
+              )}
             </div>
             <StatusBadge status={primaryShop.status} />
           </div>

@@ -323,7 +323,7 @@ async function _firebaseDispatch(path, { method = 'GET', body } = {}) {
   if (rawPath === '/api/shops/nearby' && method === 'GET') {
     const lat = Number(params.get('lat'));
     const lng = Number(params.get('lng'));
-    const radiusKm = Number(params.get('radiusKm') || 10);
+    const radiusKm = Number(params.get('radiusKm') || 5);
     const q = query(collection(firestore, 'shops'), where('status', '==', 'approved'));
     const snap = await getDocs(q);
     const shops = snap.docs
@@ -350,6 +350,7 @@ async function _firebaseDispatch(path, { method = 'GET', body } = {}) {
       address: body.address.trim(),
       latitude: Number(body.latitude),
       longitude: Number(body.longitude),
+      location_url: String(body.location_url || '').trim(),
       fssai_number: String(body.fssai_number).trim(),
       status: 'pending',
       created_at: new Date().toISOString(),
@@ -370,6 +371,7 @@ async function _firebaseDispatch(path, { method = 'GET', body } = {}) {
     if (body?.address !== undefined) updates.address = body.address.trim();
     if (body?.latitude !== undefined) updates.latitude = Number(body.latitude);
     if (body?.longitude !== undefined) updates.longitude = Number(body.longitude);
+    if (body?.location_url !== undefined) updates.location_url = String(body.location_url || '').trim();
     if (body?.fssai_number !== undefined) updates.fssai_number = String(body.fssai_number).trim();
     await updateDoc(shopRef, updates);
     return { shop: mapDoc(await getDoc(shopRef)) };
@@ -392,7 +394,7 @@ async function _firebaseDispatch(path, { method = 'GET', body } = {}) {
   if (rawPath === '/api/bags/nearby' && method === 'GET') {
     const lat = Number(params.get('lat'));
     const lng = Number(params.get('lng'));
-    const radiusKm = Number(params.get('radiusKm') || 20);
+    const radiusKm = Number(params.get('radiusKm') || 5);
     const nowMs = Date.now();
 
     const shopsSnap = await getDocs(

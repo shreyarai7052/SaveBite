@@ -23,7 +23,7 @@ export default function HomePage() {
     setError('');
     try {
       const data = await api.get(
-        `/api/bags/nearby?lat=${coords.lat}&lng=${coords.lng}&radiusKm=20`
+        `/api/bags/nearby?lat=${coords.lat}&lng=${coords.lng}&radiusKm=5`
       );
       setBags(data.bags || []);
     } catch (err) {
@@ -61,7 +61,7 @@ export default function HomePage() {
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-extrabold text-stone-900">Nearby Bags</h1>
-          <p className="text-xs text-stone-500">Fresh surplus food for pickup today</p>
+          <p className="text-xs text-stone-500">Approved shops within 5 km of you</p>
         </div>
         <div className="flex items-center gap-1.5">
           <Link

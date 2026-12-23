@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Clock,
   CreditCard,
+  ExternalLink,
   MapPin,
   Minus,
   Plus,
@@ -22,6 +23,7 @@ import {
   formatDateTime,
   formatINR,
   formatWindow,
+  getShopMapsUrl,
 } from '../../utils/format.js';
 
 export default function BagDetailsPage() {
@@ -124,6 +126,18 @@ export default function BagDetailsPage() {
           <MapPin className="h-4 w-4 shrink-0 text-stone-400" />
           {bag.shop?.address}
         </p>
+
+        {getShopMapsUrl(bag.shop) && (
+          <a
+            href={getShopMapsUrl(bag.shop)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Open shop in Google Maps
+          </a>
+        )}
 
         <div className="mt-4 flex items-baseline gap-2.5 border-t border-stone-100 pt-4">
           <span className="text-3xl font-extrabold text-brand-700">
