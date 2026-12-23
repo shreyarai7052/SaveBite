@@ -109,6 +109,11 @@ export default function LoginPage() {
             How to use (Customer &amp; Vendor Guide)
           </Link>
         </p>
+        <p className="text-center text-xs text-stone-400">
+          <Link to="/admin-signup" className="font-semibold text-stone-600 underline">
+            Admin Sign Up
+          </Link>
+        </p>
       </form>
 
       {!USE_FIREBASE && (

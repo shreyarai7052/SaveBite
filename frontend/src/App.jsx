@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 // Route-level code splitting for faster initial load on mobile networks
 const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage.jsx'));
+const AdminRegisterPage = lazy(() => import('./pages/auth/AdminRegisterPage.jsx'));
 const GuidePage = lazy(() => import('./pages/GuidePage.jsx'));
 const HomePage = lazy(() => import('./pages/customer/HomePage.jsx'));
 const BagDetailsPage = lazy(() => import('./pages/customer/BagDetailsPage.jsx'));
@@ -60,6 +61,7 @@ function AppShell() {
             <Route path="/bags/:id" element={<BagDetailsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/admin-signup" element={<AdminRegisterPage />} />
             <Route
               path="/orders"
               element={

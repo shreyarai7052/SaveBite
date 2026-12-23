@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { api, getToken, setToken, USE_FIREBASE } from '../api/client.js';
 import { firebaseAuth } from '../config/firebase.js';
-import { fbLogin, fbLogout, fbRegister } from '../services/firebaseClient.js';
+import { fbLogin, fbLogout, fbRegister, fbRegisterAdmin } from '../services/firebaseClient.js';
 
 const AuthContext = createContext(null);
 
@@ -70,6 +70,12 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
+  async function registerAdmin(payload) {
+    const data = await fbRegisterAdmin(payload);
+    setUser(data.user);
+    return data.user;
+  }
+
   async function logout() {
     if (USE_FIREBASE) {
       await fbLogout();
@@ -88,7 +94,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, refreshUser, setUser }}
+      value={{ user, loading, login, register, registerAdmin, logout, refreshUser, setUser }}
     >
       {children}
     </AuthContext.Provider>

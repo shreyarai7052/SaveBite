@@ -219,6 +219,37 @@ export async function fbRegister({ name, phone, email, password, role = 'custome
   }
 }
 
+export async function fbRegisterAdmin({ name, phone, email, password, inviteCode }) {
+  ensureFirebase();
+  const expectedCode = import.meta.env.VITE_ADMIN_INVITE_CODE || 'SAVEBITE-ADMIN';
+  if (String(inviteCode || '').trim() !== expectedCode) {
+    throw makeError('Invalid admin invite code.', 403);
+  }
+  const normalizedPhone = normalizePhone(phone);
+  try {
+    const cred = await withTimeout(
+      createUserWithEmailAndPassword(firebaseAuth, email.trim().toLowerCase(), password),
+      15000,
+      'Sign up timed out. Check your internet connection.'
+    );
+    const userDoc = {
+      name: name.trim(),
+      phone: normalizedPhone,
+      email: email.trim().toLowerCase(),
+      role: 'admin',
+      created_at: new Date().toISOString(),
+    };
+    await withTimeout(
+      setDoc(doc(firestore, 'users', cred.user.uid), userDoc),
+      12000,
+      'Admin auth created, but saving role to Firestore timed out. Check Firestore Security Rules.'
+    );
+    return { user: { id: cred.user.uid, ...userDoc } };
+  } catch (err) {
+    throw mapFirebaseAuthError(err);
+  }
+}
+
 export async function fbLogin(email, password) {
   ensureFirebase();
   try {
