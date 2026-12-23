@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LogIn, ShoppingBag } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { USE_FIREBASE } from '../../api/client.js';
 import { ErrorBanner } from '../../components/StateBanner.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -110,23 +111,25 @@ export default function LoginPage() {
         </p>
       </form>
 
-      <div className="mt-5 rounded-2xl border border-stone-200 bg-white p-3.5">
-        <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-stone-500">
-          Quick fill demo accounts
-        </p>
-        <div className="grid grid-cols-3 gap-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.label}
-              type="button"
-              onClick={() => fillDemo(acc)}
-              className="rounded-xl border border-stone-200 bg-stone-50 px-2 py-2 text-xs font-semibold text-stone-700 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
-            >
-              {acc.label}
-            </button>
-          ))}
+      {!USE_FIREBASE && (
+        <div className="mt-5 rounded-2xl border border-stone-200 bg-white p-3.5">
+          <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-stone-500">
+            Quick fill demo accounts
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.label}
+                type="button"
+                onClick={() => fillDemo(acc)}
+                className="rounded-xl border border-stone-200 bg-stone-50 px-2 py-2 text-xs font-semibold text-stone-700 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
+              >
+                {acc.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

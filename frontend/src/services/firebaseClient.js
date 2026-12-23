@@ -222,8 +222,16 @@ export async function fbRegister({ name, phone, email, password, role = 'custome
 export async function fbLogin(email, password) {
   ensureFirebase();
   try {
-    const cred = await signInWithEmailAndPassword(firebaseAuth, email.trim().toLowerCase(), password);
-    const snap = await getDoc(doc(firestore, 'users', cred.user.uid));
+    const cred = await withTimeout(
+      signInWithEmailAndPassword(firebaseAuth, email.trim().toLowerCase(), password),
+      15000,
+      'Log in timed out. Check your internet connection.'
+    );
+    const snap = await withTimeout(
+      getDoc(doc(firestore, 'users', cred.user.uid)),
+      12000,
+      'Logged in, but loading profile from Firestore timed out.'
+    );
     if (!snap.exists()) {
       const fallback = {
         name: cred.user.email.split('@')[0],
@@ -246,7 +254,16 @@ export async function fbLogout() {
 }
 
 // --- Route dispatcher matching existing API paths ---
-export async function firebaseRequest(path, { method = 'GET', body } = {}) {
+export async function firebaseRequest(path, options = {}) {
+  try {
+    return await _firebaseDispatch(path, options);
+  } catch (err) {
+    if (err?.status && !err?.code) throw err;
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+async function _firebaseDispatch(path, { method = 'GET', body } = {}) {
   ensureFirebase();
   const [rawPath, queryString = ''] = path.split('?');
   const params = new URLSearchParams(queryString);
@@ -308,6 +325,23 @@ export async function firebaseRequest(path, { method = 'GET', body } = {}) {
     };
     const ref = await addDoc(collection(firestore, 'shops'), payload);
     return { shop: { id: ref.id, ...payload } };
+  }
+  const shopUpdateMatch = rawPath.match(/^\/api\/shops\/([^/]+)$/);
+  if (shopUpdateMatch && method === 'PATCH') {
+    const user = await requireRole('vendor');
+    const shopRef = doc(firestore, 'shops', shopUpdateMatch[1]);
+    const existing = await getDoc(shopRef);
+    if (!existing.exists() || existing.data().owner_id !== user.id) {
+      throw makeError('You can only update your own shop.', 403);
+    }
+    const updates = {};
+    if (body?.name !== undefined) updates.name = body.name.trim();
+    if (body?.address !== undefined) updates.address = body.address.trim();
+    if (body?.latitude !== undefined) updates.latitude = Number(body.latitude);
+    if (body?.longitude !== undefined) updates.longitude = Number(body.longitude);
+    if (body?.fssai_number !== undefined) updates.fssai_number = String(body.fssai_number).trim();
+    await updateDoc(shopRef, updates);
+    return { shop: mapDoc(await getDoc(shopRef)) };
   }
   if (rawPath === '/api/admin/shops' && method === 'GET') {
     await requireRole('admin');
@@ -453,6 +487,28 @@ export async function firebaseRequest(path, { method = 'GET', body } = {}) {
     };
     const ref = await addDoc(collection(firestore, 'bags'), payload);
     return { bag: { id: ref.id, ...payload } };
+  }
+
+  const vendorBagPatch = rawPath.match(/^\/api\/vendor\/bags\/([^/]+)$/);
+  if (vendorBagPatch && method === 'PATCH') {
+    const user = await requireRole('vendor');
+    const bagRef = doc(firestore, 'bags', vendorBagPatch[1]);
+    const bagSnap = await getDoc(bagRef);
+    if (!bagSnap.exists()) throw makeError('Bag not found.', 404);
+    const shopSnap = await getDoc(doc(firestore, 'shops', bagSnap.data().shop_id));
+    if (!shopSnap.exists() || shopSnap.data().owner_id !== user.id) {
+      throw makeError('You can only update your own bags.', 403);
+    }
+    const updates = {};
+    if (body?.price !== undefined) updates.price = Number(body.price);
+    if (body?.original_value !== undefined) updates.original_value = Number(body.original_value);
+    if (body?.quantity_left !== undefined) updates.quantity_left = Number(body.quantity_left);
+    if (body?.pickup_start !== undefined) updates.pickup_start = body.pickup_start;
+    if (body?.pickup_end !== undefined) updates.pickup_end = body.pickup_end;
+    if (body?.safe_by !== undefined) updates.safe_by = body.safe_by;
+    if (body?.allergen_note !== undefined) updates.allergen_note = body.allergen_note;
+    await updateDoc(bagRef, updates);
+    return { bag: mapDoc(await getDoc(bagRef)) };
   }
 
   const vendorBagDelete = rawPath.match(/^\/api\/vendor\/bags\/([^/]+)$/);
@@ -750,6 +806,17 @@ export async function firebaseRequest(path, { method = 'GET', body } = {}) {
     }
     if (updated > 0) await batch.commit();
     return { updated };
+  }
+
+  const notifReadMatch = rawPath.match(/^\/api\/notifications\/([^/]+)\/read$/);
+  if (notifReadMatch && method === 'PATCH') {
+    const uid = getCurrentUid();
+    const ref = doc(firestore, 'notifications', notifReadMatch[1]);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw makeError('Notification not found.', 404);
+    if (snap.data().user_id !== uid) throw makeError('Not allowed.', 403);
+    await updateDoc(ref, { read_at: snap.data().read_at || new Date().toISOString() });
+    return { notification: mapDoc(await getDoc(ref)) };
   }
 
   throw makeError(`Unsupported route: ${method} ${rawPath}`, 404);
